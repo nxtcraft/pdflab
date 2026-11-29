@@ -7,9 +7,11 @@ import fs from 'fs'; import path from 'path';
 const ROOT = process.env.HOME + '/vscode-code';
 const SITE = 'https://nxtcraft.github.io';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const MIN = 55, READ = 100, SHARP = 200; // KB per dense A4 page
+const MIN = 22, LOW = 40, READ = 100, SHARP = 200; // KB per dense A4 page (measured 29 Nov 2026 incl. new 0.75x/0.6x steps)
 
 const SIZES = [
+  { kb: 20, label: '20 KB', use: 'a single light page, such as a form, an ID card or a certificate with plenty of white space' },
+  { kb: 50, label: '50 KB', use: 'one page, such as a certificate, a caste or income certificate, or a one-page form' },
   { kb: 100, label: '100 KB', use: 'single-page documents such as an ID proof, a certificate or a one-page form' },
   { kb: 200, label: '200 KB', use: 'one or two pages, such as a marksheet, a caste or income certificate, or an address proof' },
   { kb: 300, label: '300 KB', use: 'two to three pages, such as a certificate with an attachment' },
@@ -82,7 +84,7 @@ SIZES.forEach((S, i) => {
   const url = `/pdflab/compress/${slug(S)}/`;
   const target = S.kb >= 1024 ? `target=${S.kb / 1024}&unit=mb` : `target=${S.kb}&unit=kb`;
   const chips = SIZES.map(x => x === S ? `<a class="cur">${x.label}</a>` : `<a href="/pdflab/compress/${slug(x)}/">${x.label}</a>`).join('');
-  const rows = [['Sharp (easy to read small print)', fit(S.kb, SHARP)], ['Readable (normal text is clear)', fit(S.kb, READ)], ['Smallest the tool can make', fit(S.kb, MIN)]]
+  const rows = [['Sharp (easy to read small print)', fit(S.kb, SHARP)], ['Readable (normal text is clear)', fit(S.kb, READ)], ['Low resolution (check small print)', fit(S.kb, LOW)], ['Smallest the tool can make', fit(S.kb, MIN)]]
     .map(([q, p]) => ({ cells: [q, p === 0 ? 'Not possible for a dense page' : `about ${p} page${p > 1 ? 's' : ''}`] }));
   const tbl = `<div class="tw"><table><tr><th>Quality</th><th>Dense A4 pages that fit in ${S.label}</th></tr>${rows.map(r => `<tr><td>${r.cells[0]}</td><td>${r.cells[1]}</td></tr>`).join('')}</table></div>`;
   const tooBig = fit(S.kb, MIN);
@@ -94,14 +96,14 @@ SIZES.forEach((S, i) => {
 <ol>
 <li>Open <a href="/pdflab/compress/?${target}">Compress PDF</a>. The <strong>Target Size</strong> tab opens with ${S.label} filled in.</li>
 <li>Choose your PDF or drop it on the page. Nothing is uploaded; the work happens in your browser.</li>
-<li>Press <strong>Compress</strong>. The tool tries quality levels until the file fits under ${S.label}, keeping the sharpest one that fits.</li>
+<li>Press <strong>Compress</strong>. The tool tries quality levels until the file fits under ${S.label}, keeping the sharpest one that fits. ${S.kb <= 50 ? 'For very small sizes it lowers the resolution and tells you to check that small text is still readable.' : ''}</li>
 <li>Check the final size shown, then download. Open the file once to make sure every page is readable before you upload it.</li>
 </ol>
 <p>A ${S.label} limit suits ${S.use}.</p>
 
 <h2>How Many Pages Fit in ${S.label}?</h2>
 ${tbl}
-<p class="note">Measured on a full page of dense text. Pages with more white space, such as most forms and certificates, take less room, so more of them fit. Colour photos and dark scans take more.</p>
+<p class="note">Measured on a full scanned page of dense text. Pages with more white space, such as most forms and certificates, take about half the room (a light page can go down to about 10 KB). Colour photos and dark scans take more.</p>
 ${tooBig <= 1 ? `<div class="highlight">If your PDF has more than ${Math.max(1, tooBig)} page${tooBig > 1 ? 's' : ''} and must fit in ${S.label}, upload only the pages that are asked for: <a href="/pdflab/split/">split the PDF</a> or <a href="/pdflab/delete-pages/">delete the extra pages</a> first.</div>` : ''}
 
 <h2>If the PDF Won't Go Under ${S.label}</h2>
